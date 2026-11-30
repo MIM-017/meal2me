@@ -54,7 +54,7 @@ export const MIGRATIONS: readonly Migration[] = [
         -- rounding errors with money (0.1 + 0.2 != 0.3). Max $10,000.
         cost_cents        INTEGER NOT NULL CHECK (cost_cents BETWEEN 0 AND 1000000),
 
-        -- Optional macros for the WHOLE recipe. Each one may be NULL on its own.
+        -- Optional macros per serving. Each one may be NULL on its own.
         calories          INTEGER CHECK (calories  BETWEEN 0 AND 100000),
         protein_g         REAL    CHECK (protein_g BETWEEN 0 AND 10000),
         carbs_g           REAL    CHECK (carbs_g   BETWEEN 0 AND 10000),

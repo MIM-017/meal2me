@@ -1,10 +1,10 @@
 import { Suspense } from "react";
-import Image from "next/image";
 import { notFound } from "next/navigation";
 import { getRecipe, getRequestDb, isFavorite, NotFoundError, ValidationError, type Recipe } from "@/lib/db";
 import { getCurrentUser } from "@/lib/auth";
 import { FavoriteButton } from "@/components/favorite-button";
 import { DeleteButton } from "@/components/delete-button";
+import { ZoomableImage } from "@/components/zoomable-image";
 
 /** "1. Boil water" / "Step 2: Drain" -> "Boil water" / "Drain", since the <ol> numbers them. */
 function toSteps(instructions: string): string[] {
@@ -33,7 +33,6 @@ async function RecipeContent({ params }: { params: PageProps<"/recipes/[id]">["p
   }
 
   const m = recipe.macros;
-  const isEstimated = recipe.sourceName === "TheMealDB";
   const steps = recipe.notes ? toSteps(recipe.notes) : [];
   const user = await getCurrentUser();
 
@@ -55,18 +54,17 @@ async function RecipeContent({ params }: { params: PageProps<"/recipes/[id]">["p
         : recipe.sourceName}</p>}
 
       {recipe.imageUrl && (
-        <Image className="recipe-image" src={recipe.imageUrl} alt={recipe.name} width={760} height={507} />
+        <ZoomableImage className="recipe-image" src={recipe.imageUrl} alt={recipe.name} width={760} height={507} />
       )}
 
-      {isEstimated && <p className="estimate-note">Cost and cook time are estimates for a typical U.S. grocery shop and the listed quantities. Actual prices and times vary.</p>}
-
+      <p className="nutrition-note">Nutrition values are per serving.</p>
       <dl className="recipe-stats">
         <div><dt>Calories</dt><dd>{m?.calories ?? "—"}</dd></div>
         <div><dt>Protein</dt><dd>{m?.protein != null ? `${m.protein} g` : "—"}</dd></div>
         <div><dt>Carbs</dt><dd>{m?.carbs != null ? `${m.carbs} g` : "—"}</dd></div>
-        <div><dt>{isEstimated ? "Est. recipe cost" : "Cost"}</dt><dd>${recipe.cost.toFixed(2)}</dd></div>
-        <div><dt>{isEstimated ? "Est. cook time" : "Cook time"}</dt><dd>{recipe.cookTime} min</dd></div>
-        <div><dt>{isEstimated ? "Est. difficulty" : "Difficulty"}</dt><dd>{recipe.difficulty}</dd></div>
+        <div><dt>Recipe cost</dt><dd>${recipe.cost.toFixed(2)}</dd></div>
+        <div><dt>Cook time</dt><dd>{recipe.cookTime} min</dd></div>
+        <div><dt>Difficulty</dt><dd>{recipe.difficulty}</dd></div>
       </dl>
 
       <section className="recipe-section">

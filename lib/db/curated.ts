@@ -7,7 +7,7 @@ const CURATED_USERNAME = "meal2me-curated";
 const CURATED_EMAIL = "curated-recipes@meal2me.invalid";
 const seededConnections = new WeakSet<DB>();
 
-/** Validate the shipped recipe catalog, then seed any missing recipes once per database connection. */
+/** Validate and sync curated recipe data, then seed missing recipes once per database connection. */
 export function ensureCuratedRecipes(db: DB): void {
   if (seededConnections.has(db)) return;
 
@@ -27,19 +27,27 @@ export function ensureCuratedRecipes(db: DB): void {
         .get(CURATED_USERNAME, CURATED_EMAIL) as { id: number };
     }
 
-    const exists = db.prepare("SELECT id, notes, difficulty FROM recipes WHERE author_id = ? AND name = ?");
+    const exists = db.prepare("SELECT id, notes, difficulty, calories, protein_g, carbs_g FROM recipes WHERE author_id = ? AND name = ?");
     const refresh = db.prepare(`
       UPDATE recipes
-      SET notes = ?, difficulty = ?, updated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now')
+      SET notes = ?, difficulty = ?, calories = ?, protein_g = ?, carbs_g = ?,
+          updated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now')
       WHERE id = ?
     `);
     for (const recipe of prepared) {
-      const current = exists.get(author.id, recipe.name) as { id: number; notes: string | null; difficulty: string } | undefined;
+      const current = exists.get(author.id, recipe.name) as { id: number; notes: string | null; difficulty: string; calories: number | null; protein_g: number | null; carbs_g: number | null } | undefined;
       if (current) {
-        // Refresh curated directions and ratings while leaving nutrition fields
-        // untouched so the owner can maintain macros directly in SQLite.
-        if (current.notes !== (recipe.notes ?? null) || current.difficulty !== recipe.difficulty) {
-          refresh.run(recipe.notes ?? null, recipe.difficulty, current.id);
+        // The curated JSON is the source of truth for system recipe data.
+        // Macros in it are stored per serving.
+        const macros = recipe.macros;
+        const needsMacros = current.calories !== (macros?.calories ?? null)
+          || current.protein_g !== (macros?.protein ?? null)
+          || current.carbs_g !== (macros?.carbs ?? null);
+        if (current.notes !== (recipe.notes ?? null) || current.difficulty !== recipe.difficulty || needsMacros) {
+          refresh.run(
+            recipe.notes ?? null, recipe.difficulty,
+            macros?.calories ?? null, macros?.protein ?? null, macros?.carbs ?? null, current.id,
+          );
         }
         continue;
       }

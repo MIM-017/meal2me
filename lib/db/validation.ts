@@ -33,11 +33,11 @@ export const LIMITS = {
   passwordMax: 128,
 } as const;
 
-/** Macros for the whole recipe. Any of them may be missing. */
+/** Per-serving macros. Any value may be missing. */
 export interface Macros {
-  calories: number | null; // kcal, whole number
-  protein: number | null; // grams
-  carbs: number | null; // grams
+  calories: number | null; // kcal per serving, whole number
+  protein: number | null; // grams per serving
+  carbs: number | null; // grams per serving
 }
 
 export interface RecipeInput {
